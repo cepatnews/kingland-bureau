@@ -4,7 +4,7 @@
 //  - 지금 차례(ing)인 대장·참모 → 대회의실 (지시·배분 중)
 //  - 지금 차례(ing)인 부대원 → 자기 자리 (작업 중)
 //  - 맡은 업무가 진행 중 → 자기 자리 (업무 중 / 검수 대기면 보고 대기)
-//  - 맡은 일이 없음 → 탕비실·라운지 (45초마다 자리를 옮기며 쉰다)
+//  - 맡은 일이 없음 → 1층 탕비실·라운지, 2층 안마의자·카페·한강 베란다 (45초마다 자리를 옮기며 쉰다)
 //  - 상태 중지 → 자리에 ⛔ 팻말만
 import { type Org } from "./chain-of-command";
 import { LEFT_UNIT, RIGHT_UNIT, type Agent, type Task } from "./types";
@@ -13,7 +13,19 @@ export const OFFICE_W = 160;
 export const OFFICE_H = 100;
 
 export type Zone =
-  "office" | "meeting" | "small" | "desk" | "pantry" | "lounge";
+  | "office"
+  | "meeting"
+  | "small"
+  | "desk"
+  | "pantry"
+  | "lounge"
+  | "massage"
+  | "cafe"
+  | "veranda"
+  | "cinema";
+
+/** 층: 1층 사무실 / 2층 한강 패티오 */
+export type Floor = 1 | 2;
 
 export interface Spot {
   x: number;
@@ -23,6 +35,7 @@ export interface Spot {
 export interface Placement {
   agent: Agent;
   zone: Zone;
+  floor: Floor;
   pos: Spot;
   status: string; // 사람이 읽는 한 줄
   icon: string; // 머리 위 작은 표시
@@ -121,13 +134,52 @@ export const PANTRY_SPOTS: Spot[] = [
   { x: 148, y: 39 },
   { x: 140, y: 18 },
 ];
+/** 라운지는 절반(위쪽)만, 아래쪽 절반은 2층 계단 */
+export const LOUNGE_BOX = { x: 122, y: 52, w: 36, h: 23 };
 export const LOUNGE_SPOTS: Spot[] = [
-  { x: 131, y: 64 },
-  { x: 143, y: 61 },
-  { x: 151, y: 71 },
-  { x: 133, y: 82 },
-  { x: 146, y: 87 },
-  { x: 140, y: 74 },
+  { x: 131, y: 60 },
+  { x: 143, y: 58 },
+  { x: 151, y: 67 },
+];
+export const STAIRS_BOX = { x: 122, y: 77, w: 36, h: 21 };
+export const STAIRS_1F: Spot = { x: 131, y: 88 };
+
+// ---------- 2층 한강 패티오 (160 × 100) ----------
+// 위: 한강 전망 / 왼쪽 절반: 위 2/3 타프 베란다(야외 데크) · 아래 1/3 미니 영화관 / 오른쪽 절반: 실내 휴게실(위 안마의자 · 아래 카페) / 오른쪽 아래: 계단
+export const RIVER_H = 22;
+export const VERANDA_BOX = { x: 2, y: 24, w: 76, h: 49 };
+export const CINEMA_BOX = { x: 2, y: 75, w: 76, h: 23 };
+export const LOUNGE2_BOX = { x: 82, y: 24, w: 76, h: 74 };
+export const STAIRS2_BOX = { x: 136, y: 77, w: 22, h: 21 };
+export const STAIRS_2F: Spot = { x: 146, y: 86 };
+export const MASSAGE_SPOTS: Spot[] = [
+  { x: 94, y: 38 },
+  { x: 108, y: 38 },
+  { x: 122, y: 38 },
+  { x: 136, y: 38 },
+];
+export const CAFE_SPOTS: Spot[] = [
+  { x: 92, y: 72 },
+  { x: 106, y: 72 },
+  { x: 120, y: 72 },
+  { x: 125, y: 59 },
+];
+export const VERANDA_SPOTS: Spot[] = [
+  { x: 13, y: 46 },
+  { x: 21, y: 46 },
+  { x: 43, y: 46 },
+  { x: 51, y: 46 },
+];
+/** 미니 영화관: 왼쪽 벽 스크린을 바라보는 2줄 × 4석 */
+export const CINEMA_SPOTS: Spot[] = [
+  { x: 30, y: 82 },
+  { x: 40, y: 82 },
+  { x: 50, y: 82 },
+  { x: 60, y: 82 },
+  { x: 30, y: 92 },
+  { x: 40, y: 92 },
+  { x: 50, y: 92 },
+  { x: 60, y: 92 },
 ];
 
 /** 앉는 자리 묶음. 도면(PLAN)과 AI 일러스트(ART)는 가구 위치가 조금 달라 좌표를 따로 둔다. */
@@ -143,8 +195,12 @@ export interface Layout {
   intern: Spot[];
   pantry: Spot[];
   lounge: Spot[];
+  stairs: Spot; // 1층 계단 (층을 오갈 때 지나는 곳)
   meetingBox: { x: number; y: number; w: number; h: number };
+  f2: { massage: Spot[]; cafe: Spot[]; veranda: Spot[]; cinema: Spot[]; stairs: Spot };
 }
+
+const PLAN_F2 = { massage: MASSAGE_SPOTS, cafe: CAFE_SPOTS, veranda: VERANDA_SPOTS, cinema: CINEMA_SPOTS, stairs: STAIRS_2F };
 
 export const PLAN_LAYOUT: Layout = {
   ceo: CEO_SEAT,
@@ -160,7 +216,9 @@ export const PLAN_LAYOUT: Layout = {
   intern: INTERN_SEATS,
   pantry: PANTRY_SPOTS,
   lounge: LOUNGE_SPOTS,
+  stairs: STAIRS_1F,
   meetingBox: MEETING_ROOM_BOX,
+  f2: PLAN_F2,
 };
 
 /** public/office/office-bg.webp (1024×640) 위 의자 위치를 재서 맞춘 좌표 */
@@ -220,14 +278,20 @@ export const ART_LAYOUT: Layout = {
     { x: 151, y: 23 },
   ],
   lounge: [
-    { x: 133, y: 62 },
-    { x: 141, y: 59 },
-    { x: 130, y: 71 },
-    { x: 144, y: 75 },
-    { x: 131, y: 89 },
-    { x: 148, y: 89 },
+    { x: 134, y: 59 },
+    { x: 146.5, y: 59.5 },
+    { x: 141, y: 68 },
   ],
+  stairs: { x: 140.6, y: 87 },
   meetingBox: { x: 2, y: 2, w: 48, h: 50 },
+  // public/office/office-2f.webp (2층 평면) 위 자리
+  f2: {
+    massage: [{ x: 93.8, y: 35.6 }, { x: 107.8, y: 35.6 }, { x: 121.9, y: 35.6 }, { x: 135.6, y: 35.6 }],
+    cafe: [{ x: 91.4, y: 71 }, { x: 106.3, y: 71 }, { x: 120.3, y: 71 }, { x: 131.6, y: 63 }],
+    veranda: [{ x: 18, y: 43.8 }, { x: 26.6, y: 43.8 }, { x: 48.9, y: 43.8 }, { x: 57.8, y: 43.8 }],
+    cinema: [{ x: 29.8, y: 75.8 }, { x: 39.2, y: 75.8 }, { x: 48.8, y: 75.8 }, { x: 58.1, y: 75.8 }, { x: 29.1, y: 88.8 }, { x: 38.9, y: 88.8 }, { x: 49.1, y: 88.8 }, { x: 59.1, y: 88.8 }],
+    stairs: { x: 146.9, y: 87.5 },
+  },
 };
 
 /** public/office/office-3d.webp (1024×640, 비스듬히 내려다본 입체 일러스트) 위 의자 위치 */
@@ -287,14 +351,20 @@ export const ISO_LAYOUT: Layout = {
     { x: 125.0, y: 37.5 },
   ],
   lounge: [
-    { x: 130.0, y: 62.2 },
-    { x: 135.9, y: 60.9 },
-    { x: 125.0, y: 69.5 },
-    { x: 138.6, y: 73.8 },
-    { x: 126.9, y: 85.2 },
-    { x: 142.5, y: 85.6 },
+    { x: 129.5, y: 58.5 },
+    { x: 136, y: 64.5 },
+    { x: 141, y: 61.5 },
   ],
+  stairs: { x: 126, y: 86.5 },
   meetingBox: { x: 11, y: 15, w: 39, h: 37 },
+  // public/office/office-2f-3d.webp (2층 3D) 위 자리
+  f2: {
+    massage: [{ x: 93, y: 36.3 }, { x: 105.5, y: 36.3 }, { x: 118.3, y: 36.3 }, { x: 131.3, y: 36.3 }],
+    cafe: [{ x: 91.4, y: 71.5 }, { x: 105, y: 71.5 }, { x: 118.3, y: 71.5 }, { x: 128.9, y: 62.5 }],
+    veranda: [{ x: 25.3, y: 47 }, { x: 33.8, y: 47 }, { x: 53.4, y: 47 }, { x: 62, y: 47 }],
+    cinema: [{ x: 33.6, y: 76.6 }, { x: 42.5, y: 76.6 }, { x: 51.6, y: 76.6 }, { x: 60.6, y: 76.6 }, { x: 31.3, y: 88.3 }, { x: 40.9, y: 88.3 }, { x: 50.3, y: 88.3 }, { x: 60.2, y: 88.3 }],
+    stairs: { x: 146, y: 79 },
+  },
 };
 
 const OPEN_STATES = new Set(["대기", "수신 확인", "진행", "재작업"]);
@@ -339,7 +409,7 @@ export function deskLayout(
       owner: staff,
       outOfOrder: staff?.state === "중지",
     });
-    // 기존 부대원(V·H·W·I agent)이 먼저 자기 테이블에 앉고, 새로 온 인원은 인턴석으로
+    // 기존 부대원(V·H·W·I agent)이 먼저 자기 테이블(4석)에 앉고, 그 뒤 인원(K agent 등)은 인턴석으로
     const order = (a: Agent) => {
       const i = "VHWI".indexOf(a.name.charAt(0).toUpperCase());
       return /^[VHWI][LR]agent$/i.test(a.name) && i >= 0 ? i : 99;
@@ -438,6 +508,7 @@ export function officeScene(
           : L.meeting[Math.min(meetingSeat++, L.meeting.length - 1)];
       placements.push({
         agent: a,
+        floor: 1,
         zone: "meeting",
         pos,
         status: "대회의실에서 지시·배분 회의 중",
@@ -451,6 +522,7 @@ export function officeScene(
       const pos = L.small[Math.min(smallSeat++, L.small.length - 1)];
       placements.push({
         agent: a,
+        floor: 1,
         zone: "small",
         pos,
         status: "소회의실에서 부대 배분 회의 중",
@@ -463,6 +535,7 @@ export function officeScene(
     if (isWorking && home) {
       placements.push({
         agent: a,
+        floor: 1,
         zone: "desk",
         pos: home,
         status: label ? `${label} 작업 중` : "작업 중",
@@ -480,6 +553,7 @@ export function officeScene(
           : `${label} 진행 관리${more}`;
       placements.push({
         agent: a,
+        floor: 1,
         zone: a.rank === "대장" ? "office" : "desk",
         pos: home,
         status,
@@ -493,6 +567,7 @@ export function officeScene(
     if (review.length && home && a.rank === "실무") {
       placements.push({
         agent: a,
+        floor: 1,
         zone: "desk",
         pos: home,
         status: `${taskNo(review[0])} 보고 완료 · 검수 대기`,
@@ -505,34 +580,28 @@ export function officeScene(
     idle.push(a);
   }
 
-  // 쉬는 인원: 45초마다 탕비실 ↔ 라운지를 오가며 자리를 바꾼다. 겹치지 않게 차례로 배정.
+  // 쉬는 인원: 45초마다 1층 탕비실·라운지 ↔ 2층 안마의자·카페·베란다를 오가며 쉰다. 겹치지 않게 차례로 배정.
   const slot = Math.floor(now / 45_000);
-  const pantryFree = [...L.pantry];
-  const loungeFree = [...L.lounge];
-  for (const a of [...idle].sort(
-    (x, y) => hash(x.id + slot) - hash(y.id + slot),
-  )) {
-    const wantPantry = (hash(a.id) + slot) % 2 === 0;
-    const list =
-      wantPantry && pantryFree.length
-        ? pantryFree
-        : loungeFree.length
-          ? loungeFree
-          : pantryFree;
-    const zone: Zone = list === pantryFree ? "pantry" : "lounge";
-    const pos =
-      list.splice(hash(a.id + slot) % Math.max(list.length, 1), 1)[0] ??
-      L.pantry[0];
-    const snack =
-      zone === "pantry"
-        ? ["☕", "🍪", "🥤", "🍩"][hash(a.id + slot) % 4]
-        : ["🛋️", "📖", "🎧"][hash(a.id + slot) % 3];
+  const REST: { zone: Zone; floor: Floor; free: Spot[]; status: string; icons: string[] }[] = [
+    { zone: "pantry", floor: 1, free: [...L.pantry], status: "탕비실에서 간식 타임", icons: ["☕", "🍪", "🥤", "🍩"] },
+    { zone: "lounge", floor: 1, free: [...L.lounge], status: "라운지에서 휴식 중", icons: ["🛋️", "📖", "🎧"] },
+    { zone: "massage", floor: 2, free: [...L.f2.massage], status: "2층 안마의자에서 휴식", icons: ["💆", "😌", "🎶"] },
+    { zone: "cafe", floor: 2, free: [...L.f2.cafe], status: "2층 카페에서 커피 한잔", icons: ["☕", "🧋", "🥐"] },
+    { zone: "veranda", floor: 2, free: [...L.f2.veranda], status: "2층 베란다에서 한강 보며 휴식", icons: ["🌊", "🌿", "☀️", "🌂"] },
+    { zone: "cinema", floor: 2, free: [...L.f2.cinema], status: "2층 미니 영화관에서 영화 감상", icons: ["🍿", "🎬", "🎞️"] },
+  ];
+  for (const a of [...idle].sort((x, y) => hash(x.id + slot) - hash(y.id + slot))) {
+    const start = (hash(a.id) + slot) % REST.length;
+    let r = REST[start];
+    for (let k = 0; k < REST.length && !r.free.length; k++) r = REST[(start + k) % REST.length];
+    const pos = r.free.length ? r.free.splice(hash(a.id + slot) % r.free.length, 1)[0] : L.pantry[0];
     placements.push({
       agent: a,
-      zone,
+      floor: r.floor,
+      zone: r.zone,
       pos,
-      status: zone === "pantry" ? "탕비실에서 간식 타임" : "라운지에서 휴식 중",
-      icon: snack,
+      status: r.status,
+      icon: r.icons[hash(a.id + slot) % r.icons.length],
       busy: false,
       taskLabel: null,
     });
@@ -541,10 +610,11 @@ export function officeScene(
 }
 
 export function sceneCounts(placements: Placement[]) {
-  const c = { meeting: 0, work: 0, rest: 0 };
+  const c = { meeting: 0, work: 0, rest: 0, floor2: 0 };
   for (const p of placements) {
+    if (p.floor === 2) c.floor2++;
     if (p.zone === "meeting" || p.zone === "small") c.meeting++;
-    else if (p.zone === "pantry" || p.zone === "lounge") c.rest++;
+    else if (["pantry", "lounge", "massage", "cafe", "veranda", "cinema"].includes(p.zone)) c.rest++;
     else c.work++;
   }
   return c;

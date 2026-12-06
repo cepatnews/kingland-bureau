@@ -110,3 +110,84 @@ pre,
 .sheet-in {
   animation: sheet-up 0.22s ease-out;
 }
+
+/* 2층 한강 유람선: 왼쪽에서 오른쪽으로 천천히 */
+@keyframes cruise-pass {
+  from {
+    left: calc(-1 * var(--bw) - 4%);
+  }
+  to {
+    left: 102%;
+  }
+}
+@keyframes cruise-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4%);
+  }
+}
+.cruise-boat {
+  animation: cruise-pass 75s linear infinite;
+}
+.cruise-bob {
+  animation: cruise-bob 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cruise-boat {
+    animation: none;
+    left: 60%;
+  }
+  .cruise-bob {
+    animation: none;
+  }
+}
+
+/* ── 2층 한강 패티오 4D 연출 ── */
+@keyframes atm-rain {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: -24px 64px, -15px 40px; }
+}
+.atm-rain { animation: atm-rain 0.45s linear infinite; }
+@keyframes atm-shimmer {
+  from { background-position: 0 30%; }
+  to { background-position: -200px 70%; }
+}
+.atm-shimmer { animation: atm-shimmer 9s linear infinite alternate; }
+@keyframes atm-sway {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+.atm-sway { animation: atm-sway 7s ease-in-out infinite alternate; }
+.atm-sway-fast { animation-duration: 2.6s; }
+@keyframes atm-glow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.atm-glow { animation: atm-glow 3.5s ease-in-out infinite; }
+@keyframes atm-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.atm-twinkle { animation: atm-twinkle 2.8s ease-in-out infinite; }
+@keyframes atm-blink {
+  0%, 60%, 100% { opacity: 1; }
+  70%, 90% { opacity: 0.1; }
+}
+.atm-blink { animation: atm-blink 1.8s linear infinite; }
+@keyframes atm-hit {
+  0% { transform: scale(0.2); opacity: 0.9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.atm-hit { animation: atm-hit 1.6s ease-out infinite; }
+@keyframes atm-drip {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(22px); opacity: 0; }
+}
+.atm-drip { animation: atm-drip 1.4s ease-in infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .atm-rain, .atm-shimmer, .atm-sway, .atm-glow, .atm-twinkle, .atm-blink, .atm-hit, .atm-drip { animation: none; }
+}

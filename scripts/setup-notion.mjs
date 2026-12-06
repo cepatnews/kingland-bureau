@@ -70,7 +70,7 @@ const SPECS = {
       "AI 이름": { title: {} },
       계급: sel(["대장", "red"], ["참모", "yellow"], ["실무", "blue"], ["감시", "gray"], ["예비", "default"]),
       소속: sel(["대장실", "brown"], ["Vermilion", "red"], ["Sapphire", "blue"], ["예비", "gray"]),
-      앱: sel(["Pickle", "red"], ["Vooy", "purple"], ["Hark", "blue"], ["Wabi", "brown"], ["Instinct", "pink"], ["Meta Muse", "yellow"], ["Hermes", "green"], ["ChatGPT", "gray"], ["Claude", "orange"]),
+      앱: sel(["Pickle", "red"], ["Vooy", "purple"], ["Hark", "blue"], ["Wabi", "brown"], ["Instinct", "pink"], ["Meta Muse", "yellow"], ["Hermes", "green"], ["ChatGPT", "gray"], ["Claude", "orange"], ["Keyring", "default"]),
       "강점·역량": text,
       "기기·계정": text,
       역할: text,
@@ -120,11 +120,11 @@ const SPECS = {
   },
   "05": {
     title: "05 최종 보고서 (대장 피클)",
-    description: "대장 피클이 사단장에게 올리는 일일·주간·긴급 종합 보고.",
+    description: "대장 피클이 사단장에게 올리는 일일·주간·긴급 종합 보고와 블로그 원고(요약 칸에 본문 전체).",
     props: {
       보고서명: { title: {} },
       보고일: { date: {} },
-      "보고 유형": sel(["일일", "blue"], ["주간", "purple"], ["긴급", "red"]),
+      "보고 유형": sel(["일일", "blue"], ["주간", "purple"], ["긴급", "red"], ["블로그 원고", "green"]),
       요약: text,
       "사단장 확인": { checkbox: {} },
     },

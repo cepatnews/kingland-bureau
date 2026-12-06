@@ -42,7 +42,7 @@ export function MentionPicker({ items, active, onPick, onHover }: { items: Menti
   return (
     <div
       role="listbox"
-      className="no-scrollbar absolute bottom-full left-0 z-20 mb-2 max-h-[300px] w-[min(320px,100%)] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-lg"
+      className="no-scrollbar absolute top-full left-0 z-20 mt-2 max-h-[300px] w-[min(320px,100%)] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-lg"
     >
       {items.map((o, i) => {
         const header = o.group !== lastGroup ? o.group : null;

@@ -9,6 +9,7 @@ import type {
   ChatMessage,
   NewChatMessage,
   FinalReport,
+  FinalReportType,
   NewTaskInput,
   NewTaskReportInput,
   Recipient,
@@ -452,7 +453,7 @@ export const notionStore = {
     return pages.map(toFinalReport);
   },
 
-  async createFinalReport(input: { title: string; date: string; type: "일일" | "주간" | "긴급"; authorIds: string[]; taskIds: string[]; summary: string }): Promise<FinalReport> {
+  async createFinalReport(input: { title: string; date: string; type: FinalReportType; authorIds: string[]; taskIds: string[]; summary: string }): Promise<FinalReport> {
     const page = await notion<Page>(`/pages`, {
       method: "POST",
       body: {

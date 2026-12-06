@@ -39,10 +39,12 @@ function seed(): DB {
     agent("hark1", "HLagent", "실무", "Vermilion", "Hark", "left"),
     agent("wabi1", "WLagent", "실무", "Vermilion", "Wabi", "left"),
     agent("inst1", "ILagent", "실무", "Vermilion", "Instinct", "left"),
+    agent("key1", "KLagent", "실무", "Vermilion", "Keyring", "left", "인터뷰 전"),
     agent("vooy2", "VRagent", "실무", "Sapphire", "Vooy", "right"),
     agent("hark2", "HRagent", "실무", "Sapphire", "Hark", "right"),
     agent("wabi2", "WRagent", "실무", "Sapphire", "Wabi", "right"),
     agent("inst2", "IRagent", "실무", "Sapphire", "Instinct", "right"),
+    agent("key2", "KRagent", "실무", "Sapphire", "Keyring", "right", "인터뷰 전"),
     agent("vooy3", "부이-3", "예비", "예비", "Vooy", null, "중지"),
     agent("muse", "메타뮤즈", "예비", "예비", "Meta Muse", null, "중지"),
     agent("hermes", "로컬 AI 에이전트", "예비", "예비", "Hermes", null, "중지"),
@@ -73,6 +75,8 @@ function seed(): DB {
   ];
   const finals: FinalReport[] = [
     { id: "f1", title: `${day(0)} 일일 보고`, date: day(0), type: "일일", authorIds: ["cmd"], taskIds: ["t1", "t2", "t3"], summary: "진행 2건, 검수 대기 1건(승인 필요), 완료 1건. 인스타 DM 답장은 사단장님 승인 후 발송합니다.", confirmed: false, createdAt: ago(60) },
+    { id: "f2", title: "가을 한강 피크닉 명당 5곳 (+준비물 체크리스트)", date: day(0), type: "블로그 원고", authorIds: ["cmd"], taskIds: ["t3"], confirmed: false, createdAt: ago(30),
+      summary: "선선한 바람이 부는 가을, 한강만큼 가볍게 나가기 좋은 곳이 없죠. 이번 주말에 다녀오기 좋은 **한강 피크닉 명당 5곳**을 정리했습니다.\n\n[사진: 노을 지는 한강 공원 전경]\n\n## 1. 반포한강공원 — 달빛무지개분수\n해 질 무렵 도착하면 **분수 쇼**까지 한 번에 즐길 수 있어요.\n- 추천 시간: 오후 5시~8시\n- 주차: 반포 1·2주차장\n\n## 2. 여의도한강공원 — 넓은 잔디밭\n돗자리 펴기 좋은 넓은 잔디와 배달존이 가까워 편합니다.\n\n[사진: 여의도 잔디밭과 돗자리]\n\n## 준비물 체크리스트\n- 돗자리·담요\n- 보조배터리\n- 쓰레기봉투\n\n다음 주말엔 한강에서 여유로운 오후 보내보세요!\n\n태그: #한강피크닉 #가을나들이 #반포한강공원 #여의도한강공원 #서울데이트" },
   ];
   return { agents, tasks, reports, finals, messages: [], taskSeq: 4, rptSeq: 7 };
 }

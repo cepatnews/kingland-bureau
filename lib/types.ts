@@ -6,7 +6,7 @@ export const LEFT_UNIT = "Vermilion";
 export const RIGHT_UNIT = "Sapphire";
 export const UNITS = ["대장실", LEFT_UNIT, RIGHT_UNIT, "예비"] as const;
 export const UNIT_COLOR: Record<string, string> = { 대장실: "#a0662f", [LEFT_UNIT]: "#d9573a", [RIGHT_UNIT]: "#3f6fb5" };
-export const APPS = ["Pickle", "Vooy", "Hark", "Wabi", "Instinct", "Meta Muse", "Hermes", "ChatGPT", "Claude"] as const;
+export const APPS = ["Pickle", "Vooy", "Hark", "Wabi", "Instinct", "Meta Muse", "Hermes", "ChatGPT", "Claude", "Keyring"] as const;
 export const AGENT_STATES = ["인터뷰 전", "활성", "중지"] as const;
 export const CONNECTIONS = ["노션 직접", "수동"] as const; // 노션만 사용 (수동 = 아직 노션 미연결, 사단장이 붙여 넣기)
 
@@ -19,7 +19,7 @@ export const REVIEW_RESULTS = ["미검수", "통과", "반려"] as const;
 export const REPORT_STAGES = ["실무 보고", "참모 검토·취합", "대장 최종 보고"] as const;
 export const RECIPIENTS = ["좌참 피클", "우참 피클", "대장 피클", "사단장(사용자)"] as const;
 export const STAFF_REVIEWS = ["미검토", "승인", "보완 요청"] as const;
-export const FINAL_REPORT_TYPES = ["일일", "주간", "긴급"] as const;
+export const FINAL_REPORT_TYPES = ["일일", "주간", "긴급", "블로그 원고"] as const;
 export const CHAT_KINDS = ["대화", "지시", "배정", "보고", "알림"] as const;
 /** 10 회의실 대화의 `방` 값: 전체 방 이름, 또는 1:1 상대 AI의 02 페이지 ID */
 export const MEETING_ROOM = "대회의실";

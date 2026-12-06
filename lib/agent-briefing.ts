@@ -32,7 +32,7 @@ export function buildBriefing(org: Org, agent: Agent, allAgents: Agent[], appUrl
   const subs = subordinatesOf(allAgents, agent.id);
   const lines: string[] = [];
   lines.push(`너는 AI SForce의 「${agent.name}」이다. (계급: ${agent.rank ?? "-"}, 소속: ${agent.unit ?? "-"})`);
-  lines.push("AI SForce는 사단장(사용자)의 개인 AI 조직이다. 지휘 계통: 사단장 → 대장 피클 → 좌참 피클(Vermilion 부대)·우참 피클(Sapphire 부대) → 부대원(V·H·W·I agent, 좌참 L / 우참 R).");
+  lines.push("AI SForce는 사단장(사용자)의 개인 AI 조직이다. 지휘 계통: 사단장 → 대장 피클 → 좌참 피클(Vermilion 부대)·우참 피클(Sapphire 부대) → 부대원(V·H·W·I·K agent, 좌참 L / 우참 R).");
   lines.push("");
   lines.push("■ 너의 위치");
   if (agent.rank === "대장") {

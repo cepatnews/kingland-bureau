@@ -11,7 +11,7 @@ import type { BoardFilter } from "./task-board";
 import { Chip } from "./ui";
 
 export const APP_ICON: Record<string, string> = {
-  Pickle: "🥒", Vooy: "🛶", Hark: "👂", Wabi: "🍵", Instinct: "⚡", "Meta Muse": "🎨", Hermes: "🪽", ChatGPT: "💬", Claude: "✳️",
+  Pickle: "🥒", Vooy: "🛶", Hark: "👂", Wabi: "🍵", Instinct: "⚡", "Meta Muse": "🎨", Hermes: "🪽", ChatGPT: "💬", Claude: "✳️", Keyring: "🔑",
 };
 
 const FAST_MS = 2000; // 보낸 직후 (에이전트 응답 기다리는 중)
@@ -238,51 +238,7 @@ export function Conversation({
           {error && <Chip tone="alert">불러오기 실패</Chip>}
         </div>
 
-        <div
-          ref={feedRef}
-          className="no-scrollbar flex max-h-[58dvh] min-h-[260px] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-card-2/60 px-3 py-4 md:max-h-[calc(100dvh-340px)] md:min-h-[400px] lg:max-h-[calc(100dvh-300px)]"
-        >
-          {error && (
-            <div className="rounded-2xl border border-[#e8b4aa] bg-[#fbe9e5] px-3 py-2 text-xs leading-relaxed text-[#9a3b2e]">
-              ⚠️ 노션 10 회의실 대화에 연결하지 못했습니다. 대화가 저장·복원되지 않습니다.
-              <br />
-              <span className="text-[11px] opacity-80">{error}</span>
-            </div>
-          )}
-          {!loading && messages.length === 0 && (
-            <SystemLine>
-              {isMeeting
-                ? "대회의실입니다. 그냥 쓰면 대장 피클이 받고, @좌참 피클 · @HLagent처럼 이름을 부르면 그 에이전트가 답합니다. @all은 대장·참모 전원."
-                : `${partner?.name}과(와)의 1:1 대화입니다. 일을 맡기면 업무로 등록되고 보고는 계통을 따라 올라갑니다.`}
-            </SystemLine>
-          )}
-          {loading && messages.length === 0 && <SystemLine>대화를 불러오는 중…</SystemLine>}
-          {messages.map((m, i) => {
-            const prev = messages[i - 1];
-            const sep = !prev || new Date(prev.at).toDateString() !== new Date(m.at).toDateString();
-            return (
-              <div key={m.id} className="flex flex-col gap-3">
-                {sep && (
-                  <div className="mx-auto rounded-full border border-line bg-card px-3 py-0.5 text-[11px] text-muted">
-                    {new Date(m.at).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" })}
-                  </div>
-                )}
-                <MessageRow m={m} org={org} taskById={taskById} onOpenTask={onOpenTask} unread={receipts.get(m.id) ?? []} />
-              </div>
-            );
-          })}
-          {waiting && (
-            <div className="flex items-center gap-2 px-1 text-xs text-muted">
-              <span className="inline-flex gap-0.5">
-                <Dot d={0} />
-                <Dot d={150} />
-                <Dot d={300} />
-              </span>
-              {waiting.names.length ? `${waiting.names.join(", ")} 답하는 중…` : "다음 에이전트가 이어서 처리하는 중…"}
-            </div>
-          )}
-        </div>
-
+        {/* 입력창을 위에: 휴대폰에서 아래로 내리지 않고 바로 지시 (대화는 아래 칸, 최신이 칸 맨 아래) */}
         <div className="card p-3 sm:p-4">
           {isMeeting && (
             <div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto">
@@ -367,6 +323,51 @@ export function Conversation({
             <span className="ml-auto text-[10px] text-muted">대화는 노션 10에 저장</span>
           </div>
         </div>
+        <div
+          ref={feedRef}
+          className="no-scrollbar flex max-h-[58dvh] min-h-[260px] flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-card-2/60 px-3 py-4 md:max-h-[calc(100dvh-340px)] md:min-h-[400px] lg:max-h-[calc(100dvh-300px)]"
+        >
+          {error && (
+            <div className="rounded-2xl border border-[#e8b4aa] bg-[#fbe9e5] px-3 py-2 text-xs leading-relaxed text-[#9a3b2e]">
+              ⚠️ 노션 10 회의실 대화에 연결하지 못했습니다. 대화가 저장·복원되지 않습니다.
+              <br />
+              <span className="text-[11px] opacity-80">{error}</span>
+            </div>
+          )}
+          {!loading && messages.length === 0 && (
+            <SystemLine>
+              {isMeeting
+                ? "대회의실입니다. 그냥 쓰면 대장 피클이 받고, @좌참 피클 · @HLagent처럼 이름을 부르면 그 에이전트가 답합니다. @all은 대장·참모 전원."
+                : `${partner?.name}과(와)의 1:1 대화입니다. 일을 맡기면 업무로 등록되고 보고는 계통을 따라 올라갑니다.`}
+            </SystemLine>
+          )}
+          {loading && messages.length === 0 && <SystemLine>대화를 불러오는 중…</SystemLine>}
+          {messages.map((m, i) => {
+            const prev = messages[i - 1];
+            const sep = !prev || new Date(prev.at).toDateString() !== new Date(m.at).toDateString();
+            return (
+              <div key={m.id} className="flex flex-col gap-3">
+                {sep && (
+                  <div className="mx-auto rounded-full border border-line bg-card px-3 py-0.5 text-[11px] text-muted">
+                    {new Date(m.at).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" })}
+                  </div>
+                )}
+                <MessageRow m={m} org={org} taskById={taskById} onOpenTask={onOpenTask} unread={receipts.get(m.id) ?? []} />
+              </div>
+            );
+          })}
+          {waiting && (
+            <div className="flex items-center gap-2 px-1 text-xs text-muted">
+              <span className="inline-flex gap-0.5">
+                <Dot d={0} />
+                <Dot d={150} />
+                <Dot d={300} />
+              </span>
+              {waiting.names.length ? `${waiting.names.join(", ")} 답하는 중…` : "다음 에이전트가 이어서 처리하는 중…"}
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { AgentConnectSheet } from "./agent-connect";
 import { Chip, Empty } from "./ui";
 
 const APP_ICON: Record<string, string> = {
-  Pickle: "🥒", Vooy: "🛶", Hark: "👂", Wabi: "🍵", Instinct: "⚡", "Meta Muse": "🎨", Hermes: "🪽", ChatGPT: "💬", Claude: "✳️",
+  Pickle: "🥒", Vooy: "🛶", Hark: "👂", Wabi: "🍵", Instinct: "⚡", "Meta Muse": "🎨", Hermes: "🪽", ChatGPT: "💬", Claude: "✳️", Keyring: "🔑",
 };
 
 export function AgentsPanel({

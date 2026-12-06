@@ -9,12 +9,22 @@ import { z } from "zod";
 import { stageFor } from "./agent-briefing";
 import { buildOrg, canCommand, completionGate, directOrderRouting, subordinatesOf, superiorOf, tasksOf, validateReporter, type Org } from "./chain-of-command";
 import { store } from "./data-source";
+import { naverReady, naverSearch } from "./naver-search";
 import { WORK_FIELDS, buildTrackRecord, describeRecord, formatEvaluation, type Evaluation, type FieldStat } from "./track-record";
 import { MEETING_ROOM, TASK_STATES, type Agent, type ChatMessage, type Task, type TaskReport, type TaskState } from "./types";
 import { ORG_NAME } from "./brand";
 import { DEFAULT_DUE_DAYS, REPORT_STYLE, REPORT_STYLE_GUIDE, REPORT_TIMING, kstDate } from "./settings";
 
 const openaiOn = () => Boolean(process.env.OPENAI_API_KEY);
+
+/** 네이버 블로그 원고 형식 (앱 보고서 탭의 '블로그용 복사'가 이 형식을 읽는다) */
+const BLOG_FORMAT = [
+  "  · 첫 문단: 독자가 얻을 것을 2~3문장으로 (인사말 길게 X)",
+  "  · ## 소제목 으로 3~6개 단락 나누기, 핵심은 **굵게**, 목록은 '- ' 로",
+  "  · 사진 넣을 곳은 [사진: 무엇을 찍은 사진인지] 한 줄로 3~6곳",
+  "  · 분량 1,500~2,500자, 친근한 존댓말(~해요/~습니다), 과장·허위 광고 문구 금지",
+  "  · 마지막 줄: 태그: #키워드1 #키워드2 … (5~10개)",
+].join("\n");
 const OPENAI_MODEL = process.env.OPENAI_MODEL?.trim() || "gpt-5.5";
 const GATEWAY_MODEL = process.env.AI_MODEL?.trim() || "anthropic/claude-sonnet-5.5";
 const MAX_TURNS = 14; // 사단장 메시지 하나에 이어지는 에이전트 차례 최대 수 (무한 연쇄 방지)
@@ -216,6 +226,25 @@ function buildTools(org: Org, me: Agent, tasks: Task[], next: Job[], notices: { 
     web_search: openaiOn() ? openai.tools.webSearch({}) : gateway.tools.perplexitySearch({ maxResults: 5 }),
   };
 
+  if (naverReady()) {
+    tools.naver_search = tool({
+      description: "네이버 검색 API로 블로그·뉴스를 찾는다. 블로그 원고를 쓰기 전 키워드의 상위 블로그 글·최신 뉴스를 확인할 때 쓴다. 결과의 문장을 그대로 베끼지 않는다.",
+      inputSchema: z.object({
+        kind: z.enum(["blog", "news"]).describe("blog=네이버 블로그 글, news=뉴스"),
+        query: z.string().min(1).max(100).describe("검색어"),
+        sort: z.enum(["sim", "date"]).optional().describe("sim=정확도순(기본), date=최신순"),
+      }),
+      execute: async ({ kind, query, sort }) => {
+        try {
+          const items = await naverSearch(kind, query, { sort, display: 10 });
+          return { ok: true, count: items.length, items };
+        } catch (e) {
+          return { ok: false, error: e instanceof Error ? e.message : String(e) };
+        }
+      },
+    });
+  }
+
   if (subs.length) {
     tools.delegate = tool({
       description: `업무를 직속 부하에게 맡긴다. 맡길 수 있는 대상: ${subs.map((a) => a.name).join(", ")}`,
@@ -249,6 +278,22 @@ function buildTools(org: Org, me: Agent, tasks: Task[], next: Job[], notices: { 
   }
 
   if (me.rank === "대장") {
+    tools.save_blog_draft = tool({
+      description: "완성된 네이버 블로그 원고를 05 최종 보고서에 '블로그 원고'로 저장한다. 사단장님은 앱 보고서 탭에서 '블로그용 복사'로 네이버 에디터에 붙여 넣고 직접 발행한다.",
+      inputSchema: z.object({
+        title: z.string().min(4).max(80).describe("블로그 글 제목 (검색 키워드를 앞쪽에)"),
+        body: z.string().min(300).max(12000).describe("본문 (원고 형식: ## 소제목, **굵게**, - 목록, [사진: 설명]). 태그 줄은 넣지 않는다."),
+        tags: z.array(z.string().min(1).max(30)).min(3).max(15).describe("해시태그 (# 없이)"),
+        task: z.string().optional().describe("관련 업무 번호"),
+      }),
+      execute: async ({ title, body, tags, task }) => {
+        const t = task ? findTask(task) : null;
+        const tagLine = `태그: ${tags.map((x) => `#${x.replace(/^#+/, "").replace(/\s+/g, "")}`).join(" ")}`;
+        const f = await s.createFinalReport({ title, date: kstDate(0), type: "블로그 원고", authorIds: [me.id], taskIds: t ? [t.id] : [], summary: `${body.trim()}\n\n${tagLine}` });
+        notices.push({ kind: "보고", text: `📝 블로그 원고 저장: ${title}\n보고서 탭에서 '블로그용 복사' 후 네이버 블로그에 붙여 넣으세요.`, taskIds: t ? [t.id] : [] });
+        return { ok: true, id: f.id };
+      },
+    });
     tools.request_approval = tool({
       description: "외부 발송·결제·업로드·계정 작업처럼 사단장님 승인이 필요한 업무를 컨펌함(승인 대기)에 올린다.",
       inputSchema: z.object({ task: z.string(), reason: z.string().min(2).max(500) }),
@@ -330,6 +375,13 @@ function persona(org: Org, me: Agent, agents: Agent[], record: Map<string, Field
       DEFAULT_DUE_DAYS != null
         ? `- 마감: 사단장님이 마감을 말하지 않으면 기본 ${DEFAULT_DUE_DAYS === 0 ? "당일" : `${DEFAULT_DUE_DAYS}일 뒤`}로 잡힌다. 급하거나 오래 걸리는 일이면 due를 직접 정한다.`
         : "- 마감: 사단장님이 말한 마감이 있으면 due로 넣는다.",
+      "",
+      "■ 네이버 블로그 글 요청",
+      "- register_task로 등록하고 참모에게 delegate한다 (키워드 조사 → 초안 → 검토).",
+      "- 올라온 원고를 다듬어 save_blog_draft로 05에 저장한 뒤 report로 마무리한다. 짧은 글은 직접 써서 저장해도 된다.",
+      "- 원고 형식:",
+      BLOG_FORMAT,
+      "- 네이버에 직접 올리거나 로그인하지 않는다. 발행은 사단장님이 직접 한다.",
     );
   } else if (me.rank === "참모") {
     lines.push(
@@ -343,11 +395,17 @@ function persona(org: Org, me: Agent, agents: Agent[], record: Map<string, Field
       "- 같은 일을 여러 부대원에게 맡겼다면 모두 보고할 때까지 기다린다. 아직 남았으면 report하지 말고 '○○ 보고 대기 중'이라고만 짧게 말한다.",
       "- 검토해서 report를 올릴 때는 반드시 evaluations에 그 일을 맡았던 부대원 각각의 분야·점수(1~5)·한 줄 평을 남긴다. 비교 시험이었다면 더 나은 결과물을 골라 대장에게 올리고, 누가 왜 나았는지 적는다.",
       "- 사단장님이 직접 말을 걸면 답하고, 일을 주시면 register_task 후 처리한다. 결과는 계통대로 대장 피클에게 보고한다.",
+      "- 네이버 블로그 원고 업무는 부대원에게 '키워드 조사 + 아래 형식의 초안'을 맡기고, 검토 후 원고 전문을 report content에 담아 올린다. 원고 형식:",
+      BLOG_FORMAT,
     );
   } else {
     lines.push(
       "- 맡은 일을 실제로 수행한다. 사실 확인·최신 정보가 필요하면 web_search를 쓴다.",
       "- 끝나면 report로 상관에게 보고한다. 결과물 전체를 content에 담는다.",
+      naverReady()
+        ? "- 네이버 블로그 원고 업무: 먼저 naver_search(blog)로 그 키워드의 상위 블로그 글을 보고 빠진 정보·차별점을 잡은 뒤, 아래 형식으로 원고 전문을 쓴다 (남의 글 문장 베끼기 금지):"
+        : "- 네이버 블로그 원고 업무: web_search로 사실을 확인한 뒤 아래 형식으로 원고 전문을 쓴다:",
+      BLOG_FORMAT,
       "- 사단장님이 직접 일을 주시면 register_task로 등록한 뒤 수행하고 보고한다.",
     );
   }

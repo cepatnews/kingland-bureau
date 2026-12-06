@@ -21,7 +21,9 @@
 | `lib/notion-store.ts` | 노션 REST 어댑터. `NOTION_ROOT_PAGE_ID` 아래에서 DB를 이름 번호로 찾음 |
 | `lib/agent-engine.ts` | 회의실 AI 엔진 (OpenAI 또는 Vercel AI Gateway) — 업무 등록·배정·보고·평가 |
 | `lib/chain-of-command.ts` | 지휘·보고 규칙 (한 곳에만) |
-| `lib/office-scene.ts` · `components/office-view.tsx` | 실시간 사무실 (3D/평면/도면) |
+| `lib/office-scene.ts` · `components/office-view.tsx` | 실시간 사무실 (3D/평면/도면, 1층·2층). 그림을 바꾸면 좌표(`ART_LAYOUT`·`ISO_LAYOUT`)를 다시 재야 함 → `docs/OFFICE-IMAGES.md` |
+| `components/patio-atmosphere.tsx` · `app/api/weather` | 2층 4D 연출 (서울 실시간 시간·날씨, `WEATHER_LAT`/`WEATHER_LON`) |
+| `lib/blog-format.ts` · `lib/naver-search.ts` | 블로그 원고 형식 파서·복사 · 네이버 검색 API(키 선택). 원고는 05 `블로그 원고`, 발행은 사용자가 직접 |
 | `lib/track-record.ts` | 평가 누적(참모 또는 간단 구성의 대장) → 잘하는 분야 배정 |
 | `components/brand.tsx` · `app/api/brand` · `app/api/settings` · `scripts/set-brand.mjs` | 회사 이름·로고 (노션 01 설정). 앱 왼쪽 위 클릭으로 변경 |
 | `install/` | 설치 파일: 맥 `.command`·한 줄 `install.sh`, 윈도우 `.bat` → 내려받기·설치 후 `claude "/kingland-setup"` |
